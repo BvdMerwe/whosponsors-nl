@@ -18,6 +18,8 @@ pnpm lint && pnpm test && pnpm build
 
 All checks must pass. Also run `pnpm exec tsc --noEmit` when you change types or the Prisma schema.
 
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on every PR and every push to `main`, with no database. If it passes locally but fails in CI, check for untracked files that your local run depended on.
+
 ## Key Commands
 | Command | Purpose |
 |---------|---------|
@@ -46,6 +48,7 @@ All checks must pass. Also run `pnpm exec tsc --noEmit` when you change types or
 | `/src/app/page.tsx` | Homepage; a server component that queries Prisma directly |
 | `/src/scripts/guess-industry.ts`, `puppeteer.ts`, `prompter.ts` | Industry classification pipeline |
 | `/vitest.config.mts` | Test config, including the `@` → `src` alias |
+| `/.github/workflows/ci.yml` | CI: lint, typecheck, test, build |
 
 ## Common Patterns
 

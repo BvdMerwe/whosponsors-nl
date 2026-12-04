@@ -23,7 +23,7 @@ Environment (`.env`, never commit it):
 pnpm lint && pnpm test && pnpm build
 ```
 
-All must pass. Lint has known pre-existing issues: 1 warning in `DataTable.tsx`, and errors in the untracked `src/scripts/playground.ts`. Don't add new ones.
+All must pass. Lint has known pre-existing issues: 1 warning in `DataTable.tsx`, and errors in the untracked `src/scripts/playground.ts`. Don't add new ones. CI runs the same checks, plus `tsc --noEmit`, on every PR.
 
 ## Database safety (important)
 
