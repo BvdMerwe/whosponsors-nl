@@ -273,6 +273,7 @@ Run against the live register (edition of 1 December 2026) on a local copy of pr
 - **Company metadata and history:** past names, KvK changes, first-seen and removed dates, and per-run change logs. The plan-first design already produces these events.
 - **Industry classification for new companies:** re-use the scraper flow, or replace it with a web-search LLM (`Prompter.research`). `guess-industry` should probably also skip inactive companies.
 - **Off-machine backups:** dumps are currently local only (`backups/`, gitignored).
+- **Build warning, "Dynamic filesystem access causes tracing of the whole project":** this also happens on `main`. The Prisma client is generated into `src/generated/prisma`, so Next bundles Prisma's runtime, and its dynamic file lookups make Next include the whole project in each server function. Likely fix: generate to the default location and import from `@prisma/client`, which Next treats as an external package by default. That touches every Prisma import, so it belongs in its own PR.
 
 ## 8. Operational notes
 
