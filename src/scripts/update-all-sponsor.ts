@@ -21,10 +21,13 @@ import {
  */
 const CHUNK_SIZE = 5_000;
 
-const FETCH_TIMEOUT_MS = 20_000;
-
-/** Kept just below the cron route's `maxDuration` (300 s). */
-const TRANSACTION_TIMEOUT_MS = 270_000;
+/*
+ * Budget for the cron route's `maxDuration` (60 s, Vercel Hobby): download (15 s)
+ * + parse (a few s) + waiting for a connection (5 s) + transaction (35 s).
+ */
+const FETCH_TIMEOUT_MS = 15_000;
+const TRANSACTION_MAX_WAIT_MS = 5_000;
+const TRANSACTION_TIMEOUT_MS = 35_000;
 
 /** Fixed key for `pg_advisory_xact_lock`, so two syncs never run at the same time. */
 const SYNC_ADVISORY_LOCK_KEY = 4_870_215_631;
@@ -100,7 +103,7 @@ export default async function updateAllSponsor(options: UpdateAllSponsorOptions 
 
                 return loaded;
             }, {
-                maxWait: 10_000,
+                maxWait: TRANSACTION_MAX_WAIT_MS,
                 timeout: TRANSACTION_TIMEOUT_MS,
             }));
         }

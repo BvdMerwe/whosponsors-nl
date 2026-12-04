@@ -134,7 +134,7 @@ Source: <https://ind.nl/en/public-register-recognised-sponsors/public-register-w
 
 ### Sync (`update-all-sponsor`)
 
-2. Fetch the **Work** register only, with a 20-second download timeout. Find the table by its column headers rather than by layout CSS classes: the first header is "Organisation" and the second starts with "KVK" (both case-insensitive).
+2. Fetch the **Work** register only, with a 15-second download timeout. Find the table by its column headers rather than by layout CSS classes: the first header is "Organisation" and the second starts with "KVK" (both case-insensitive).
 3. **Safety check:** if the table is missing, or there are fewer de-duplicated rows than 50% of the active companies, stop with an error and write nothing. The **cron route** also refuses (error, nothing written) if more than **20%** of active companies would be deactivated (`maxDeactivationShare: 0.2`). Manual CLI runs have no deactivation cap, so a genuine large clean-up can still be applied by hand after a dry run.
 4. **Cleaning:**
    - Trim names and KvK numbers, including non-breaking spaces.
@@ -175,7 +175,7 @@ Source: <https://ind.nl/en/public-register-recognised-sponsors/public-register-w
     - Authentication is checked before routing.
     - Responses: `update-all-sponsor` returns 200 `{status:"success", summary}`; an unknown job returns 404.
     - A failed sync returns 500 `{status:"error", error}`. The message is shown only for register errors (safety check, deactivation cap, parse failure); anything else returns `"Sync failed"` so database details aren't exposed. Every failure is logged with `console.error`, so it shows up in Vercel logs.
-    - `maxDuration` is 300 s, and the transaction timeout sits just below it.
+    - `maxDuration` is 60 s, the Vercel Hobby maximum (a higher value fails the deploy). The sync's timeouts fit inside it: download 15 s, waiting for a connection 5 s, transaction 35 s. A full no-op run takes about 7 s locally. The first production sync (about 213 per-row updates) is run by hand from the CLI, which has no time limit.
     - The endpoint never does a dry run.
     - The old proxy (`src/proxy.ts`, `src/middleware/cron-middleware.ts`) and `NEXT_CRON_KEY` are removed, so authentication lives in one place.
 16. `vercel.json` schedules the sync at **06:00 UTC on the 3rd of each month**, a couple of days after IND's monthly update.
@@ -214,7 +214,7 @@ interface SyncPlan {
 | Departed sponsors | `isActive = false` | **Delete:** loses industry work if they return. **Ignore:** shows companies that are no longer sponsors |
 | Write strategy | Plan in application code, then batched statements in one transaction | **A single SQL `MERGE`:** the same atomicity, but the matching logic becomes hard to read and test, dry-run gets awkward, and change events (useful for name history) are harder to capture |
 | Safety check | De-duplicated rows must be at least 50% of active companies, plus a 20% deactivation cap for unattended cron runs only | **A deactivation cap on every run:** blocks legitimate large clean-ups done by hand. **The 50% check alone:** an unattended cron could silently deactivate up to half the companies if IND publishes a truncated table |
-| Rename writes | One `update` per renamed or KvK-changed company, with a 300 s function budget | **A bulk `UPDATE … FROM (VALUES …)` in raw SQL:** faster, but more code for ~20 rows in a typical month |
+| Rename writes | One `update` per renamed or KvK-changed company, within the 60 s Hobby function budget. Typical months have a few dozen; large first-time syncs run from the CLI | **A bulk `UPDATE … FROM (VALUES …)` in raw SQL:** faster, but more code for ~20 rows in a typical month |
 | When migrations run | Explicit `pnpm db:migrate`, plus production Vercel deploys through `vercel.json` `buildCommand` (guarded by `VERCEL_ENV=production`) | **`postinstall`:** migrated on every local install and every preview deploy, so a PR preview could change the production schema before merge. **`vercel-build` script:** not clearly documented, with reports of it being ignored |
 | Overlapping runs | Transaction-scoped Postgres advisory lock | **No lock:** the unique constraint makes the second run fail and roll back, which is safe but noisy |
 | `lastSeenAt` | Sync run time | **The register's "last updated" date:** more meaningful, but requires parsing page text |
@@ -258,7 +258,6 @@ Run against the live register (edition of 1 December 2026) on a local copy of pr
 
 1. Merge PR #27 (security and lint fixes), which this branch builds on.
 2. **Before merging this change:**
-   - In Vercel, confirm the plan allows `maxDuration = 300` (Fluid Compute).
    - Set `CRON_SECRET`; the current `NEXT_CRON_KEY` value can be reused.
    - Back up production (`pg_dump`, as in section 8).
    - Check the ID counter is ahead of the data: `select last_value from "Company_id_seq"` should be at least `select max(id) from "Company"`.

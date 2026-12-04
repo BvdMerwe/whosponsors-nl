@@ -3,7 +3,8 @@ import type { NextRequest } from "next/server";
 import { RegisterError } from "@/lib/ind-register";
 import updateAllSponsor from "@/scripts/update-all-sponsor";
 
-export const maxDuration = 300;
+// Vercel Hobby maximum. The sync's own timeouts in update-all-sponsor.ts fit inside it.
+export const maxDuration = 60;
 
 /** The cron refuses to deactivate more than this share of the active companies in one run. */
 const MAX_DEACTIVATION_SHARE = 0.2;
