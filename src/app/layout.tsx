@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
     title: "Who Sponsors - NL",
-    description: "Find companies that sponsor highly skilled migrant visas in The Netherlands.",
+    description: "Find companies that sponsor work and highly skilled migrant (HSM) visas in the Netherlands.",
 };
 
 export default function RootLayout(

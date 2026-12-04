@@ -31,6 +31,10 @@ export const columns: ColumnDef<Company>[] = [
         cell: ({ row }): ReactElement => {
             const industries: Industry[] = row.getValue("industries");
 
+            if (industries.length === 0) {
+                return <span className="text-muted-foreground">Not yet categorised</span>;
+            }
+
             return (
                 <>{industries
                     .map((industry): ReactElement =>

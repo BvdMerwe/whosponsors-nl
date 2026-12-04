@@ -16,9 +16,15 @@ datasource db {
 
 model Company {
   id                 Int        @id @default(autoincrement())
-  tradeName          String     @unique
-  registrationNumber String     @unique
+  tradeName          String
+  /// KvK number; an empty string when the register lists none.
+  registrationNumber String
+  isActive           Boolean    @default(true)
+  lastSeenAt         DateTime?
   industries         Industry[]
+
+  @@unique([tradeName, registrationNumber])
+  @@index([registrationNumber])
 }
 
 model Industry {
