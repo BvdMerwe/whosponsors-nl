@@ -1,42 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [
-`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Who Sponsors NL
 
-## Getting Started
+Which companies can sponsor a work or highly skilled migrant (HSM) visa in the Netherlands? This site lists every organisation in the [IND public register of recognised sponsors for work](https://ind.nl/en/public-register-recognised-sponsors/public-register-work), tagged by industry so you can filter by sector.
 
-First, run the development server:
+Spotted a wrong industry? [Open an issue](https://github.com/BvdMerwe/whosponsors-nl/issues/new/choose).
+
+## How it works
+
+- **Sponsor list:** a monthly sync reads the IND register and adds, renames or deactivates companies to match it. Companies that leave the register are hidden, not deleted.
+- **Industries:** a separate script classifies new companies with the help of an LLM.
+
+The design, and how the data pipeline works, is in [`docs/specs/2026-12-04-ind-register-sync.md`](docs/specs/2026-12-04-ind-register-sync.md).
+
+## Running it locally
+
+You need Node.js 24, pnpm 10 and a PostgreSQL database.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install      # installs dependencies and generates the Prisma client
+pnpm db:migrate   # creates the tables in the database in DATABASE_URL
+pnpm dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To fill the database, run the sync: `pnpm exec-script src/scripts/update-all-sponsor.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically
-optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Put these in `.env` (never commit it):
 
-## Learn More
+| Variable | Needed for |
+|---|---|
+| `DATABASE_URL` | Everything. Locally it points at your own database; the `DATABASE_HOST/PORT/NAME/USER/PASSWORD` parts can be interpolated into it |
+| `CRON_SECRET` | Calling `/api/cron/*` (send `Authorization: Bearer <secret>`) |
+| `OPENAI_API_KEY` | The industry-guessing scripts only |
 
-To learn more about Next.js, take a look at the following resources:
+## Hosting
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **App:** Vercel, deployed from `main`. Production deploys apply database migrations first (`vercel.json` `buildCommand`); preview deploys never migrate.
+- **Cron:** Vercel Cron calls the sync at 06:00 UTC on the 3rd of every month (a couple of days after IND's monthly update). It needs `CRON_SECRET` set in Vercel.
+- **Database:** PostgreSQL on Coolify.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions
-are welcome!
+## Contributing
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use
-the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme)
-from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for
-more details.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the stack, quality gates, patterns and PR conventions.
