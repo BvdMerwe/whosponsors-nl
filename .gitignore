@@ -6,3 +6,4 @@ src/generated
 browserdata
 screenshots
 next-env.d.ts
+/backups
