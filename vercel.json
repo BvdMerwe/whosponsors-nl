@@ -1,0 +1,9 @@
+{
+    "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm db:migrate; fi && pnpm build",
+    "crons": [
+        {
+            "path": "/api/cron/update-all-sponsor",
+            "schedule": "0 6 3 * *"
+        }
+    ]
+}

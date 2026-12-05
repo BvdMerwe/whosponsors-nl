@@ -59,7 +59,9 @@ async function getData({
         }));
     }
 
-    const filter: CompanyWhereInput = {};
+    const filter: CompanyWhereInput = {
+        isActive: true,
+    };
 
     if (queryName.length > 0) {
         filter.AND = queryName;
@@ -73,15 +75,21 @@ async function getData({
         data: await prisma.company.findMany({
             take: PAGE_SIZE,
             skip: PAGE_SIZE * pageIndex,
-            orderBy: {
-                tradeName: "asc",
-            },
+            // Names aren't unique, so break ties by id to keep paging stable.
+            orderBy: [
+                {
+                    tradeName: "asc",
+                },
+                {
+                    id: "asc",
+                },
+            ],
             include: {
                 industries: true,
             },
             where: filter,
         }),
-        pageCount: Math.round(await prisma.company.count({
+        pageCount: Math.ceil(await prisma.company.count({
             where: filter,
         }) / PAGE_SIZE),
         allIndustry: await prisma.industry.findMany({
@@ -90,13 +98,19 @@ async function getData({
             },
             where: {
                 companies: {
-                    some: {},
+                    some: {
+                        isActive: true,
+                    },
                 },
             },
             include: {
                 _count: {
                     select: {
-                        companies: true,
+                        companies: {
+                            where: {
+                                isActive: true,
+                            },
+                        },
                     },
                 },
             },
@@ -125,9 +139,9 @@ export default async function Home({ searchParams }: {
 
     return (
         <div className="container mx-auto py-10 px-4">
-            <h1 className="text-3xl mb-4 font-bold text-center">Who sponsors HSM Visas in the Netherlands?</h1>
+            <h1 className="text-3xl mb-4 font-bold text-center">Who sponsors work and HSM visas in the Netherlands?</h1>
             <p className="text-center text-balance mb-8">
-                This list was pulled from the <a href="https://ind.nl/en/public-register-recognised-sponsors/public-register-regular-labour-and-highly-skilled-migrants" target="_blank">IND public register</a> and is currently being categorized by AI.
+                This list was pulled from the <a href="https://ind.nl/en/public-register-recognised-sponsors/public-register-work" target="_blank">IND public register of recognised sponsors for work and highly skilled migrants</a> and is currently being categorized by AI.
                 If you spot mistakes, please feel free to raise an issue in <a href="https://github.com/BvdMerwe/whosponsors-nl/issues/new/choose" target="_blank">GitHub</a>.
             </p>
             <div className="mb-4 flex items-center space-x-2 w-full">

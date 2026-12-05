@@ -7,7 +7,9 @@
         "build": "next build",
         "start": "next start",
         "lint": "eslint .",
-        "postinstall": "prisma generate && prisma migrate deploy",
+        "test": "vitest run",
+        "postinstall": "prisma generate",
+        "db:migrate": "prisma migrate deploy",
         "exec-script": "ts-node src/scripts/executor.ts"
     },
     "dependencies": {
@@ -45,7 +47,8 @@
         "puppeteer-core": "^26.0.0",
         "tailwindcss": "^4.3.5",
         "tsconfig-paths": "^4.2.0",
-        "typescript": "^5.9.3"
+        "typescript": "^5.9.3",
+        "vitest": "^5.1.2"
     },
     "prisma": {
         "seed": "ts-node prisma/seeder/seed.ts"
